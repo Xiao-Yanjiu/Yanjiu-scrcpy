@@ -1,0 +1,312 @@
+--- a/main.cjs
++++ b/main.cjs
+@@ -9449,7 +9449,7 @@
+ function tm() {
+   let e7 = Qp[process.platform], t2 = process.arch, n2 = e7 === "win" ? "win" : `${e7}-${t2}`, r2 = (0, import_node_path.resolve)((0, import_node_path.dirname)(process.execPath), "scrcpy"), i2 = e7 === "win" ? "scrcpy.exe" : "scrcpy", a2 = process.env.IS_PACKAGED === "true" && ["win", "linux"].includes(e7) && (0, import_node_fs.existsSync)((0, import_node_path.resolve)(r2, i2)) ? r2 : q(`${n2}/scrcpy`);
+   return {
+-    adb: a2,
++    adb: process.platform === "win32" ? yanjiuAdbDirectory(require("os").release(), process.execPath) : a2,
+     scrcpy: a2,
+     gnirehtet: q(`${n2}/gnirehtet`)
+   };
+@@ -9556,10 +9556,20 @@
+     }
+   }, sm;
+ }
++/* R13_DESKTOP_RUNTIME */
+ async function lm(e7, t2) {
++  if (e7.fusionRole === "launcher") {
++    const clip = () => clipLauncher(e7);
++    e7.on("resize",clip);
++    e7.on("fusion-refresh-shape",()=>{e7.launcherClipKey=null;clip()});
++    clip();
++    return;
++  }
+   var _a2;
+   if (process.platform !== "win32") return;
++  if (e7.fusionRole !== "launcher") e7.setIcon(import_electron.nativeImage.createFromPath(Om));
+   e7.roundedGlass = true, (_a2 = e7.setBackgroundMaterial) == null ? void 0 : _a2.call(e7, "none"), e7.setBackgroundColor("#00000000");
++  if(/^6\./.test(require("os").release()))return;
+   let n2 = cm(), r2 = e7.getNativeWindowHandle().readBigUInt64LE().toString();
+   n2.windows.add(r2);
+   let i2 = false, a2 = false, o2 = true, s2 = async (s3 = false) => {
+@@ -9574,11 +9584,11 @@
+           a2 = false;
+           let i3 = o2;
+           o2 = false;
+-          let s4 = Math.max(0.2, Math.min(1, Number((t2 == null ? void 0 : t2.get("common.glassOpacity")) ?? 78) / 100));
+           if (!await n2.request({
+             hwnd: r2,
+             radius: e7.isMaximized() || e7.isFullScreen() ? 0 : 32,
+-            opacity: s4,
++            launcher: e7.fusionRole === "launcher",
++            opacity: 0.78,
+             refresh: i3
+           }) && !e7.isDestroyed()) throw Error("\u539F\u751F\u5706\u89D2\u533A\u57DF\u672A\u751F\u6548");
+         } while (a2 && !e7.isDestroyed());
+@@ -9590,8 +9600,6 @@
+     }
+   };
+   for (let t3 of [
+-    "resize",
+-    "move",
+     "show",
+     "restore",
+     "maximize",
+@@ -9601,9 +9609,14 @@
+     "fusion-refresh-shape",
+     "glass-refresh"
+   ]) e7.on(t3, () => s2(t3 === "glass-refresh"));
+-  let c2 = () => s2(true), l2 = t2 == null ? void 0 : t2.onDidChange("common.glassOpacity", c2);
+-  import_electron.nativeTheme.on("updated", c2), e7.once("closed", () => {
+-    l2 == null ? void 0 : l2(), import_electron.nativeTheme.removeListener("updated", c2), n2.windows.delete(r2), n2.request({
++  let resizeTimer;
++  e7.on("resize", () => {
++    clearTimeout(resizeTimer);
++    resizeTimer = setTimeout(() => s2(), 45);
++  });
++  e7.once("closed", () => {
++    clearTimeout(resizeTimer);
++    n2.windows.delete(r2), n2.request({
+       command: "forget",
+       hwnd: r2
+     }).finally(() => {
+@@ -9646,7 +9659,11 @@
+     }
+   };
+ }
+-var J = um(), fm = /^[v^~<>=]*?(\d+)(?:\.([x*]|\d+)(?:\.([x*]|\d+)(?:\.([x*]|\d+))?(?:-([\da-z\-]+(?:\.[\da-z\-]+)*))?(?:\+[\da-z\-]+(?:\.[\da-z\-]+)*)?)?)?$/i, pm = (e7) => {
++var J = um();
++const freshProfile = Object.keys(J.getAll()).length === 0;
++if (freshProfile) J.setAll({"common": {"bounds": {"width": 652, "height": 613}, "language": "zh-CN", "theme": "dark", "isDark": true, "glassOpacity": 20, "appCloseCode": 1, "autoLaunch": true, "bossKey": "Control+`"}, "fusionMode": {"desktopResizeMode": "aspect", "desktopMouse": "sdk", "desktopKeyboard": "uhid", "fusionAutoConnect": true, "fusionAutoOpen": true, "fusionScreenOff": true, "fusionDisableAudioForwarding": true}});
++else if (!J.get("common.language")) J.set("common.language","zh-CN");
++var fm = /^[v^~<>=]*?(\d+)(?:\.([x*]|\d+)(?:\.([x*]|\d+)(?:\.([x*]|\d+))?(?:-([\da-z\-]+(?:\.[\da-z\-]+)*))?(?:\+[\da-z\-]+(?:\.[\da-z\-]+)*)?)?)?$/i, pm = (e7) => {
+   if (typeof e7 != "string") throw TypeError("Invalid argument expected string");
+   let t2 = e7.match(fm);
+   if (!t2) throw Error(`Invalid argument not valid semver ('${e7}' received)`);
+@@ -9704,7 +9721,13 @@
+ function Am({ store: e7 = J } = {}) {
+   return e7.get("common.scrcpyDir");
+ }
++function yanjiuAdbDirectory(release,exe) {
++  const path = require("path");
++  const dir = path.join(path.dirname(exe), "scrcpy");
++  return /^6\.[123](?:\.|$)/.test(release) ? path.join(dir,"win7") : dir;
++}
+ function jm({ store: e7 = J } = {}) {
++  if (process.platform === "win32") return yanjiuAdbDirectory(require("os").release(), process.execPath);
+   return e7.get("common.adbDir");
+ }
+ function Mm({ store: e7 = J } = {}) {
+@@ -9717,6 +9740,8 @@
+   return em("scrcpy", Am(e7));
+ }
+ function Fm(e7) {
++  if(privateAdb)return privateAdb.bin;
++  if (process.platform === "win32") return require("path").join(jm(e7),"adb.exe");
+   return em("adb", jm(e7));
+ }
+ process.env.DESKTOP_PATH;
+@@ -9773,6 +9798,7 @@
+     let [t2, n2] = e8.split("=");
+     t2 && n2 && (process.env[t2] = n2);
+   });
++  if(privateAdb)privateEnv(privateAdb);
+ }
+ function Bm(e7 = {}) {
+   var _a2;
+@@ -9789,7 +9815,7 @@
+   return !r2 || !(0, import_node_fs.existsSync)(i2(r2)) ? i2(t2) : i2(r2);
+ }
+ var Hm = import_electron.app.getVersion();
+-bm(Hm, J.get("version") || "0.0.1", "!=") && (J.delete("common.scrcpyDir"), J.delete("common.adbDir"), J.delete("common.gnirehtetDir"), J.set("version", Hm)), J.get("common.saveDir") || J.set("common.saveDir", process.env.DESKTOP_PATH), Rm(), process.platform === "win32" && import_node_os.default.release().startsWith("6.1") && import_electron.app.disableHardwareAcceleration(), process.platform === "win32" && import_electron.app.setAppUserModelId(import_electron.app.getName());
++bm(Hm, J.get("version") || "0.0.1", "!=") && (J.delete("common.scrcpyDir"), J.delete("common.adbDir"), J.delete("common.gnirehtetDir"), J.set("version", Hm)), J.get("common.saveDir") || J.set("common.saveDir", process.env.DESKTOP_PATH), Rm(), process.platform === "win32" && import_node_os.default.release().startsWith("6.1") && import_electron.app.disableHardwareAcceleration(), process.platform === "win32" && import_electron.app.setAppUserModelId("XiaoYanjiu.Scrcpy.Compatible");
+ var Um = /* @__PURE__ */ V(((e7, t2) => {
+   var n2 = H("fs"), r2 = H("path");
+   t2.exports = {
+@@ -23805,18 +23831,25 @@
+ }, by = {
+   name: "service:launch",
+   apply() {
+-    J.onDidChange("common.autoLaunch", async (e7) => {
++    const updateLogin = async (e7) => {
+       if (vy.isLinux) {
+         let t2 = (await Promise.resolve().then(() => require("./dist-Cp9SEa78.cjs")).then((e8) => /* @__PURE__ */ me(e8.default, 1))).default;
+         new t2({ name: "Yanjiu-scrcpy" })[e7 ? "enable" : "disable"]();
+         return;
+       }
+       import_electron.app.setLoginItemSettings({
+-        openAtLogin: e7,
+-        openAsHidden: true,
++        openAtLogin: Boolean(e7),
++        name: "Yanjiu-scrcpy-Compatibility",
++        path: process.execPath,
+         args: ["--minimized"]
+       });
++    };
++    J.onDidChange("common.autoLaunch", updateLogin);
++    if (freshProfile) updateLogin(J.get("common.autoLaunch")).catch(err => {
++      console.error("Login registration failed",err);
++      J.set("common.autoLaunch",false);
+     });
++
+   }
+ }, xy = /* @__PURE__ */ V(((e7) => {
+   Object.defineProperty(e7, "__esModule", { value: true });
+@@ -25830,7 +25863,7 @@
+   let t2 = e7.LC_ALL || e7.LC_MESSAGES || e7.LANG || e7.LANGUAGE;
+   return t2 ? t2.replace(/[.:].*/, "").replace(/@.*/, "").replace(/_/, "-") : new Intl.DateTimeFormat().resolvedOptions().locale;
+ }
+-var Kb = J.get("common.language") ?? Gb() ?? "en-US", qb = import_node_path.default.join(Dm, "{lng}.json");
++var Kb = J.get("common.language") ?? "zh-CN", qb = import_node_path.default.join(Dm, "{lng}.json");
+ Wb.use(import_i18next_fs_backend.default).init({
+   lng: Kb,
+   fallbackLng: "en-US",
+@@ -33927,9 +33960,9 @@
+     _y.dev && (VC.updateConfigPath = Im, Object.defineProperty(import_electron.app, "isPackaged", { get() {
+       return true;
+     } })), import_electron.ipcMain.on("check-for-update", () => {
+-      VC.checkForUpdates().catch((e8) => console.warn("update-check-failed", (e8 == null ? void 0 : e8.message) ?? e8));
++      e7.getMainWindow()?.webContents.send("update-not-available", {});
+     }), import_electron.ipcMain.on("download-update", () => {
+-      VC.downloadUpdate().catch((e8) => console.warn("update-download-failed", (e8 == null ? void 0 : e8.message) ?? e8));
++      return;
+     }), import_electron.ipcMain.on("quit-and-install", () => {
+       setImmediate(() => {
+         import_electron.app.isQuitting = true, VC.quitAndInstall();
+@@ -34205,7 +34238,8 @@
+   constructor(e7) {
+     this.sequence = 0, this.pending = /* @__PURE__ */ new Map();
+     let t2 = e7.getNativeWindowHandle(), n2 = (t2.length >= 8 ? t2.readBigUInt64LE() : t2.readUInt32LE()).toString(), r2 = process.platform === "linux";
+-    this.child = (0, import_node_child_process.spawn)(r2 ? "python3" : "powershell.exe", r2 ? [
++    const legacyHost=process.platform==="win32" && /^6\./.test(require("os").release());
++    this.child = (0, import_node_child_process.spawn)(legacyHost?q("win/DesktopWin7.exe"):r2 ? "python3" : "powershell.exe", legacyHost?[n2]:r2 ? [
+       "-u",
+       q("linux/desktop-window.py"),
+       n2
+@@ -35181,35 +35215,10 @@
+         n3.mirrorOpening === r2 && (n3.mirrorOpening = null);
+       }
+     }), import_electron.ipcMain.handle("desktop-fusion-launcher", async (e8, t3) => {
+-      let n3 = Iw(e8), r2 = n3.win;
+-      if (r2.fusionRole !== "launcher") throw Error("\u4E0D\u662F\u684C\u9762\u6A21\u5F0F\u5E94\u7528\u680F");
+-      if (import_electron.app.bossHidden) return r2.setSkipTaskbar(true), r2.hide(), false;
+-      let i2 = n3.launcherGeneration = (n3.launcherGeneration || 0) + 1;
+-      if (!t3) return r2.hide(), true;
+-      await n3.bridge.request("popup-tray");
+-      let o2;
+-      {
+-        let e9 = r2.fusionTrayBounds, t4 = e9 ? {
+-          x: e9.x + e9.width / 2,
+-          y: e9.y
+-        } : null, n4 = (t4 ? import_electron.screen.getDisplayNearestPoint(t4) : import_electron.screen.getPrimaryDisplay()).workArea, i3 = t4 || {
+-          x: n4.x + Math.round(n4.width / 2),
+-          y: n4.y + n4.height
+-        };
+-        o2 = {
+-          area: n4,
+-          centerX: i3.x,
+-          bottom: Math.min(i3.y, n4.y + n4.height) - 6
+-        };
+-      }
+-      if (r2.isDestroyed() || i2 !== n3.launcherGeneration) return false;
+-      let s2 = Math.min(620, o2.area.width), c2 = Math.min(680, o2.area.height);
+-      return r2.setBounds({
+-        x: Math.max(o2.area.x, Math.min(Math.round(o2.centerX - s2 / 2), o2.area.x + o2.area.width - s2)),
+-        y: Math.max(o2.area.y, o2.bottom - c2),
+-        width: s2,
+-        height: c2
+-      }), r2.isMinimized() && r2.restore(), r2.show(), r2.focus(), true;
++      const win=hw(e8);
++      if(win.fusionRole!=="launcher"||win.isDestroyed())return false;
++      if(!t3||import_electron.app.bossHidden){if(win.isVisible())win.hide();return false;}
++      return showDesktopMenu(win);
+     }), import_electron.ipcMain.handle("desktop-fusion-app-layout", (e8, t3) => {
+       var _a2;
+       let n3 = hw(e8);
+@@ -35578,9 +35587,9 @@
+           x: Math.max(r2.x, Math.min((i2 == null ? void 0 : i2.x) ?? r2.x + Math.round((r2.width - a2) / 2), r2.x + r2.width - a2)),
+           y: Math.max(r2.y, Math.min((i2 == null ? void 0 : i2.y) ?? r2.y + r2.height - o2, r2.y + r2.height - o2)),
+           frame: !n2,
+-          transparent: n2,
+-          roundedCorners: true,
+-          backgroundColor: n2 ? "#00000000" : "#202020",
++          transparent: false,
++          roundedCorners: !n2,
++          backgroundColor: n2 ? launcherColor() : "#202020",
+           ...n2 && process.platform === "win32" ? { backgroundMaterial: "none" } : {},
+           ...n2 ? {} : {
+             titleBarStyle: "hidden",
+@@ -35591,7 +35600,7 @@
+           fullscreenable: !n2,
+           skipTaskbar: n2,
+           alwaysOnTop: false,
+-          hasShadow: true
++          hasShadow: !n2
+         } : {
+           width: 1280,
+           height: 800,
+@@ -35605,7 +35614,7 @@
+         async created(e7, { payload: t2, manager: n2 }) {
+           var _a2, _b2, _c2, _d2, _e2, _f2, _g2;
+           if (t2.fusionRole) {
+-            e7.fusionRole = t2.fusionRole, t2.fusionRole === "app" && nT(e7), e7.fusionDeviceId = (_a2 = t2.device) == null ? void 0 : _a2.id, e7.fusionBoundsKey = Qw(t2), e7.setBackgroundColor(t2.fusionRole === "launcher" ? "#00000000" : "#202020");
++            e7.fusionRole = t2.fusionRole, t2.fusionRole === "app" && nT(e7), e7.fusionDeviceId = (_a2 = t2.device) == null ? void 0 : _a2.id, e7.fusionBoundsKey = Qw(t2), e7.setBackgroundColor(t2.fusionRole === "launcher" ? launcherColor() : "#202020");
+             try {
+               (_b2 = e7.setBackgroundMaterial) == null ? void 0 : _b2.call(e7, "none");
+             } catch {
+@@ -35622,7 +35631,7 @@
+                   let e8 = (0, import_node_crypto.createHash)("sha256").update(`YanjiuScrcpy.DesktopTray:${((_b3 = J.get("androidDesktopIdentities")) == null ? void 0 : _b3[(_a3 = t2.device) == null ? void 0 : _a3.id]) || ((_c3 = t2.device) == null ? void 0 : _c3.id) || "default"}`).digest("hex");
+                   return `${e8.slice(0, 8)}-${e8.slice(8, 12)}-4${e8.slice(13, 16)}-a${e8.slice(17, 20)}-${e8.slice(20, 32)}`;
+                 })()), o2.setToolTip("Yanjiu-scrcpy \xB7 \u684C\u9762\u6A21\u5F0F"), o2.on("click", () => {
+-                  e7.fusionTrayBounds = o2.getBounds(), e7.isVisible() && !e7.isMinimized() ? e7.hide() : e7.webContents.send("fusion-launcher-open");
++                  e7.trayAnchor = () => o2.getBounds(), e7.isVisible() && !e7.isMinimized() ? e7.hide() : e7.webContents.send("fusion-launcher-open");
+                 }), o2.setContextMenu(import_electron.Menu.buildFromTemplate([{
+                   label: "\u6253\u5F00\u5E94\u7528\u680F",
+                   click: () => {
+@@ -35646,7 +35655,7 @@
+                 relaunchCommand: `"${process.execPath}"`
+               })), e7.setIcon(l2), e7.on("hide", () => e7.webContents.send("fusion-launcher-blur")), e7.on("minimize", () => e7.webContents.send("fusion-launcher-blur")), e7.on("blur", () => {
+                 setTimeout(() => {
+-                  !e7.isDestroyed() && !e7.isFocused() && !e7.isMinimized() && e7.hide();
++                  !e7.isDestroyed() && e7.isVisible() && !e7.isFocused() && !e7.isMinimized() && Date.now()-(e7.menuOpenedAt||0)>250 && e7.hide();
+                 }, 80);
+               }), e7.once("closed", () => {
+                 var _a3;
+@@ -35676,7 +35685,7 @@
+           }
+         },
+         shown(e7, { payload: t2 }) {
+-          t2.fusionRole === "launcher" && e7.webContents.send("fusion-launcher-open"), t2.fusionRole === "app" && Number.isInteger(t2.fusionTaskId) && e7.webContents.send("fusion-attach-task", t2.fusionTaskId), t2.fusionRole || e7.setFullScreen(J.get("desktopMode.desktopFullscreen") !== false);
++          t2.fusionRole === "launcher" && !e7.isDestroyed() && !e7.isVisible() && !import_electron.app.bossHidden && e7.webContents.send("fusion-launcher-open"), t2.fusionRole === "app" && Number.isInteger(t2.fusionTaskId) && e7.webContents.send("fusion-attach-task", t2.fusionTaskId), t2.fusionRole || e7.setFullScreen(J.get("desktopMode.desktopFullscreen") !== false);
+         }
+       }
+     });
+@@ -35727,7 +35736,7 @@
+       singleton: true,
+       mainWindow: true,
+       browserWindow: {
+-        persistenceBounds: true,
++        persistenceBounds: true, width: 652, height: 613,
+         minWidth: 320,
+         minHeight: 360,
+         title: "Yanjiu-scrcpy",
+@@ -35740,6 +35749,7 @@
+       },
+       hooks: { async created(e8) {
+         t2 = e8, e8.webContents.setBackgroundThrottling(false);
++        installUsbWatcher(e8);
+         for (let t3 of [
+           "blur",
+           "closed",
+@@ -36371,7 +36381,9 @@
+   backgroundColor: am()
+ });
+ wT.use(sT), wT.use(Fy), wT.use(Ig), wT.use(v_), wT.use(Ng), wT.use(Mv), wT.use(Iy), wT.use(gy), wT.use(Xb), wT.use(Av), wT.use(HC), wT.use(by), wT.use(qy), wT.use(GC), wT.use(rT), wT.use(Xw), wT.use(oT), wT.use(ST), import_electron.app.whenReady().then(() => {
+-  wT.start();
++  preparePrivateAdb().then(()=>wT.start()).catch(err=>{
++    import_electron.dialog.showErrorBox("Yanjiu-scrcpy",String(err.message));import_electron.app.quit();
++  });
+ });
+ // Annotate the CommonJS export names for ESM import in node:
+ 0 && (module.exports = {

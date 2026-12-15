@@ -2,7 +2,13 @@
 
 基于 Escrcpy 和 scrcpy 开发的 Android 桌面工具，支持 Windows 11，通过 USB 或无线 ADB 连接手机。
 
-## 下载使用
+## Windows x64 兼容预览版 r13
+
+[下载 r13 免安装包](https://github.com/Xiao-Yanjiu/Yanjiu-scrcpy/releases/download/windows-x64-r13/Yanjiu-scrcpy-Win7-Win10-Win11-x64-preview-r13.zip) · [兼容版源码及构建说明](packaging/windows-r13/)
+
+完整解压到新目录，运行 `Yanjiu-scrcpy-Compat.exe`。启动后在设置底部检查 USB 驱动和 ADB。默认按系统选择内置 ADB 并使用独立端口。首次启动默认开启开机自启，可在设置中关闭。r13 已在 Win11 测试应用栏开关，Win7 SP1 和 Win10 尚需真机验证。
+
+## 原版下载使用
 
 在 [Releases](https://github.com/Xiao-Yanjiu/Yanjiu-scrcpy/releases) 下载 Windows x64 文件夹免安装版，完整解压后双击 `Yanjiu-scrcpy.exe`。
 

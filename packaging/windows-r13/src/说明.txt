@@ -1,0 +1,7 @@
+﻿Microsoft WinUSB 离线支持（Windows x64）
+Windows 10 / 11 优先通过 SetupAPI 查找系统 winusb.inf 的兼容项。不替换已有正常驱动。
+Windows 7 SP1 和没有匹配项的设备使用随包的微软 WinUSB 安装组件（amd64/WinUSBCoInstaller2.dll 和 WdfCoInstaller01009.dll）及 Google 签名 INF。驱动核心由系统和安装组件提供，无法修复损坏的 Windows 组件库。
+Google USB Driver r13，原始文件来自 https://dl.google.com/android/repository/usb_driver_r13-windows.zip
+支持本程序的 x64 系统。Win7 SP1 需要系统支持签名验证。驱动安装使用本地文件和 Windows 自带的 WinUSB 组件，不修改系统签名策略。
+打开主程序并连接已开启 USB 调试的安卓手机。检测到标准 ADB 接口缺少驱动时可选择安装，允许系统管理员提示。未列入硬件清单的接口会单独说明，可能需要 OEM 驱动。
+已安装驱动、已禁用设备、手机未授权或未识别 USB 接口时不会重装。取消后可重新插拔设备或重启软件再次检测。

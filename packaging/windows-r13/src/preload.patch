@@ -1,0 +1,107 @@
+--- a/preload.cjs
++++ b/preload.cjs
+@@ -1,3 +1,15 @@
++function privateEnv(config) {
++ const env=process.env;
++ delete env.ADB_SERVER_SOCKET;
++ delete env.ANDROID_ADB_SERVER_ADDRESS;
++ delete env.ADB_SERVER_PORT;
++ env.ADB_HOST="127.0.0.1";
++ env.ADB_PORT=env.ANDROID_ADB_SERVER_PORT=String(config.port);
++ env.ADB=config.bin;
++}
++const privateAdb=require("electron").ipcRenderer.sendSync("yanjiu-adb-config");
++if(!privateAdb||!privateAdb.port)throw Error("ADB 配置不可用");
++privateEnv(privateAdb);
+ var __create = Object.create;
+ var __defProp = Object.defineProperty;
+ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+@@ -8594,7 +8606,7 @@
+ function Wf() {
+   let e7 = Bf[process.platform], t2 = process.arch, n2 = e7 === "win" ? "win" : `${e7}-${t2}`, r2 = (0, import_node_path.resolve)((0, import_node_path.dirname)(process.execPath), "scrcpy"), i2 = e7 === "win" ? "scrcpy.exe" : "scrcpy", a2 = process.env.IS_PACKAGED === "true" && ["win", "linux"].includes(e7) && (0, import_node_fs.existsSync)((0, import_node_path.resolve)(r2, i2)) ? r2 : Vf(`${n2}/scrcpy`);
+   return {
+-    adb: a2,
++    adb: process.platform === "win32" ? yanjiuAdbDirectory(require("os").release(), process.execPath) : a2,
+     scrcpy: a2,
+     gnirehtet: Vf(`${n2}/gnirehtet`)
+   };
+@@ -9231,7 +9243,13 @@
+ function Vp({ store: e7 = Yf } = {}) {
+   return e7.get("common.scrcpyDir");
+ }
++function yanjiuAdbDirectory(release,exe) {
++  const path = require("path");
++  const dir = path.join(path.dirname(exe), "scrcpy");
++  return /^6\.[123](?:\.|$)/.test(release) ? path.join(dir,"win7") : dir;
++}
+ function Hp({ store: e7 = Yf } = {}) {
++  if (process.platform === "win32") return yanjiuAdbDirectory(require("os").release(), process.execPath);
+   return e7.get("common.adbDir");
+ }
+ function Up({ store: e7 = Yf } = {}) {
+@@ -9250,6 +9268,8 @@
+   return Uf("scrcpy", Vp(e7));
+ }
+ function Jp(e7) {
++  if(privateAdb)return privateAdb.bin;
++  if (process.platform === "win32") return require("path").join(Hp(e7),"adb.exe");
+   return Uf("adb", Hp(e7));
+ }
+ function Yp(e7) {
+@@ -10813,7 +10833,7 @@
+ function dh(e7) {
+   let t2 = /* @__PURE__ */ new Map(), n2;
+   async function r2() {
+-    let { stdout: n3 } = await e7(["devices", "-l"], 5e3), r3 = uh(n3);
++    let { stdout: n3 } = await e7(["devices", "-l"], 12000), r3 = uh(n3);
+     return Promise.all(r3.map(async (n4) => {
+       var _a2;
+       let r4 = {
+@@ -28677,6 +28697,7 @@
+     let [t2, n2] = e8.split("=");
+     t2 && n2 && (process.env[t2] = n2);
+   });
++  if(privateAdb)privateEnv(privateAdb);
+ }
+ function Jv(e7 = {}) {
+   var _a2;
+@@ -36848,8 +36869,8 @@
+   throw Error(t2);
+ }
+ async function CS(e7) {
+-  let t2 = Xv(`adb ${e7}`, {
+-    shell: true,
++  let t2 = Xv([Jp(),"-P",String(privateAdb.port),...Wv.parse(e7)], {
++    shell: false, windowsHide:true,
+     encoding: "utf8"
+   });
+   vS.add(t2);
+@@ -36864,7 +36885,7 @@
+   return xS().shell(e7, t2);
+ }
+ async function TS(...e7) {
+-  return yS.kill(...e7);
++  if(privateAdb.external)return false;return yS.kill(...e7);
+ }
+ async function ES(e7) {
+   try {
+@@ -37080,13 +37101,17 @@
+   }
+   return null;
+ }
+-var JS = (0, import_node_util.promisify)(import_node_child_process.execFile), YS = dh((e7, t2) => JS(Jp(), e7, {
++var JS = (0, import_node_util.promisify)(import_node_child_process.execFile), YS = dh((e7, t2) => JS(Jp(), ["-P",String(privateAdb.port),...e7], {
+   timeout: t2,
+   windowsHide: true,
+   maxBuffer: 1024 * 1024
++}).catch(err => {
++  const code = typeof err.code === "number" ? "0x"+(err.code>>>0).toString(16) : err.code;
++  const reason = err.killed ? "查询超时" : (err.stderr || err.message).trim();
++  throw new Error("ADB " + e7[0] + " 失败 (" + code + ") " + Jp() + " " + reason);
+ }));
+ function XS() {
+-  Kv(), yS = xv.Adb.createClient(), bS = Mv({
++  Kv(), yS = xv.Adb.createClient({bin:Jp(),port:privateAdb.port,host:"127.0.0.1"}), bS = Mv({
+     adb: yS,
+     yadbPath: Ip
+   });

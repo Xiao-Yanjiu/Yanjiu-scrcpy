@@ -1,0 +1,5 @@
+﻿Windows x64 兼容预览版（Electron 22.3.27）
+完整解压后运行 Yanjiu-scrcpy-Compat.exe。
+Windows 7 SP1 和 Windows 10 尚未实测，手机投屏及多窗口交互尚未验证。
+
+R6 内置双版本 ADB。Win7 SP1 x64 使用 33.0.3 和配套 x86 UCRT，Win10/11 使用 37.0.0。请完整解压到新文件夹。USB 连接仍需手机对应的驱动。

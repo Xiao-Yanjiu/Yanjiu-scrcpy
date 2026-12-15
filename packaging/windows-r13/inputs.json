@@ -1,0 +1,22 @@
+{
+  "win.zip": {
+    "url": "https://github.com/Xiao-Yanjiu/Yanjiu-scrcpy/releases/download/desktop-2026-11-23/Yanjiu-scrcpy-Windows-x64-portable-2026-11-23.zip",
+    "sha256": "3311d57d7d26c17c89a0a5b297b08c7e9f97846e2aa10603dab53a54800642f0"
+  },
+  "electron.zip": {
+    "url": "https://github.com/electron/electron/releases/download/v22.3.27/electron-v22.3.27-win32-x64.zip",
+    "sha256": "ad723ed7dad32f9459f7a9de1fd6d718cf713c4809c2431503bea62ce8f786e6"
+  },
+  "pt33.zip": {
+    "url": "https://dl.google.com/android/repository/platform-tools_r33.0.3-windows.zip",
+    "sha256": "1e59afd40a74c5c0eab0a9fad3f0faf8a674267106e0b19921be9f67081808c2"
+  },
+  "sdk.zip": {
+    "url": "https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.cpp/10.0.19041.5/microsoft.windows.sdk.cpp.10.0.19041.5.nupkg",
+    "sha256": "35074cafacc99a47e87c25641f98e0952576487fe29607103f83d61540ad0523"
+  },
+  "googleusb.zip": {
+    "url": "https://dl.google.com/android/repository/usb_driver_r13-windows.zip",
+    "sha256": "360b01d3dfb6c41621a3a64ae570dfac2c9a40cca1b5a1f136ae90d02f5e9e0b"
+  }
+}

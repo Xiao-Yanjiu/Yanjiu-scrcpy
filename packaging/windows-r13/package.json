@@ -1,0 +1,9 @@
+{
+  "name": "yanjiu-windows-r13-build",
+  "private": true,
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "@esbuild/win32-x64": "0.27.0",
+    "electron-winstaller": "5.4.0"
+  }
+}
